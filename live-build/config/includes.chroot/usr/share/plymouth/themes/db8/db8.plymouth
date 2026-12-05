@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=DB8
+Description=DB8 Conglomerate boot screen with a loading bar
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/db8
+ScriptFile=/usr/share/plymouth/themes/db8/db8.script

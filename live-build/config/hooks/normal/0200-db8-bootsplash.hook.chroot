@@ -1,0 +1,8 @@
+#!/bin/sh
+# Make the DB8 boot screen the default Plymouth theme and rebuild the initramfs so it is used at boot.
+# Never fails the build: without it the system simply boots with the plain splash.
+if command -v plymouth-set-default-theme >/dev/null 2>&1; then
+  plymouth-set-default-theme db8 || true
+  update-initramfs -u || true
+fi
+exit 0

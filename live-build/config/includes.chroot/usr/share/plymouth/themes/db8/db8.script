@@ -1,0 +1,94 @@
+# DB8 boot screen: the logo in the middle and a loading bar along the bottom.
+# The background is the logo's own red, so the picture blends into the screen.
+
+Window.SetBackgroundTopColor(1.0, 0.0, 0.0);
+Window.SetBackgroundBottomColor(1.0, 0.0, 0.0);
+
+sw = Window.GetWidth();
+sh = Window.GetHeight();
+
+# ---- logo: centred a little above the middle, as big as fits (never more than 1.6x) ----
+logo_img = Image("logo.png");
+lw = logo_img.GetWidth();
+lh = logo_img.GetHeight();
+scale = (sw * 0.6) / lw;
+scale_h = (sh * 0.5) / lh;
+if (scale_h < scale) {
+    scale = scale_h;
+}
+if (scale > 1.6) {
+    scale = 1.6;
+}
+logo_scaled = logo_img.Scale(lw * scale, lh * scale);
+logo_sprite = Sprite(logo_scaled);
+logo_sprite.SetX(Window.GetX() + (sw - logo_scaled.GetWidth()) / 2);
+logo_sprite.SetY(Window.GetY() + (sh * 0.44) - (logo_scaled.GetHeight() / 2));
+
+# ---- loading bar along the bottom ----
+bar_w = sw * 0.5;
+if (bar_w < 300) {
+    bar_w = 300;
+}
+bar_h = sh * 0.02;
+if (bar_h < 12) {
+    bar_h = 12;
+}
+bar_x = Window.GetX() + (sw - bar_w) / 2;
+bar_y = Window.GetY() + sh - (sh * 0.09) - bar_h;
+inset = 3;
+
+track_img = Image("bar_track.png").Scale(bar_w, bar_h);
+track_sprite = Sprite(track_img);
+track_sprite.SetPosition(bar_x, bar_y, 10);
+
+fill_orig = Image("bar_fill.png");
+fill_sprite = Sprite();
+fill_sprite.SetPosition(bar_x + inset, bar_y + inset, 11);
+
+fun set_bar(p) {
+    if (p < 0) {
+        p = 0;
+    }
+    if (p > 1) {
+        p = 1;
+    }
+    w = (bar_w - 2 * inset) * p;
+    if (w < 1) {
+        w = 1;
+    }
+    fill_sprite.SetImage(fill_orig.Scale(w, bar_h - 2 * inset));
+}
+
+# ---- progress: the real boot progress if it is reported, otherwise a smooth time-based fill ----
+shown = 0;
+real = 0;
+frames = 0;
+
+fun boot_progress_cb(time, progress) {
+    real = progress;
+}
+Plymouth.SetBootProgressFunction(boot_progress_cb);
+
+fun refresh_cb() {
+    frames = frames + 1;
+    t = frames / 50;
+    fake = (t / (t + 6)) * 0.92;
+    target = fake;
+    if (real > fake) {
+        target = real;
+    }
+    if (target > 0.97) {
+        target = 0.97;
+    }
+    shown = shown + (target - shown) * 0.1;
+    set_bar(shown);
+}
+Plymouth.SetRefreshFunction(refresh_cb);
+
+# When the system is up, finish the bar
+fun quit_cb() {
+    set_bar(1);
+}
+Plymouth.SetQuitFunction(quit_cb);
+
+set_bar(0);
